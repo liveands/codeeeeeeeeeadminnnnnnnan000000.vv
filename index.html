@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>لوحة الأدمن</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{
+  background:#0b0b0b;
+  color:#fff;
+  font-family:tahoma;
+  padding:15px;
+}
+h2{text-align:center;color:#ff3b3b}
+.box{
+  background:#151515;
+  padding:15px;
+  border-radius:12px;
+  margin-bottom:15px;
+}
+input,button{
+  width:100%;
+  height:42px;
+  border:none;
+  border-radius:8px;
+  margin-top:8px;
+}
+button{
+  background:#c90000;
+  color:#fff;
+  font-weight:bold;
+  cursor:pointer;
+}
+.item{
+  background:#1a1a1a;
+  padding:10px;
+  border-radius:10px;
+  margin-bottom:10px;
+}
+.actions button{
+  margin-top:6px;
+  background:#333;
+}
+.stop{background:#ff9800!important}
+.play{background:#4caf50!important}
+.delete{background:#e53935!important}
+</style>
+</head>
+<body>
+
+<h2>لوحة التحكم</h2>
+
+<div class="box">
+  <input id="username" placeholder="اسم المشترك">
+  <input id="code" placeholder="الكود">
+  <input id="visits" type="number" value="5">
+  <button onclick="addCode()">➕ إضافة كود</button>
+</div>
+
+<div id="codesList"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAUc2cH9gVE7RECiW19XQXjNZQxVH96sFE",
+  authDomain: "zezo-59a8d.firebaseapp.com",
+  databaseURL: "https://zezo-59a8d-default-rtdb.firebaseio.com",
+  projectId: "zezo-59a8d",
+  storageBucket: "zezo-59a8d.appspot.com",
+  messagingSenderId: "49183098248",
+  appId: "1:49183098248:web:37e3fb16744042a1bb263d"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// إضافة كود جديد
+function addCode(){
+  const name = document.getElementById("username").value.trim();
+  const code = document.getElementById("code").value.trim();
+  const visits = parseInt(document.getElementById("visits").value);
+  if(!name || !code || !visits) return;
+
+  db.ref("codes/"+code).set({
+    name:name,
+    visits:visits,
+    active:true,
+    online:false
+  });
+
+  document.getElementById("username").value="";
+  document.getElementById("code").value="";
+}
+
+// تحميل الكودات وعرضها
+function loadCodes(){
+  db.ref("codes").on("value", snap=>{
+    const box = document.getElementById("codesList");
+    box.innerHTML=""; // نمسح كل العناصر القديمة
+    snap.forEach(c=>{
+      const d=c.val(), k=c.key;
+      const dot = d.online ? "<span style='color:#4caf50'>● متصل</span>" : "<span style='color:#f44336'>● غير متصل</span>";
+
+      // كل عنصر يعطيه ID خاص
+      const itemId = "item_" + k;
+
+      const div = document.createElement('div');
+      div.className = "item";
+      div.id = itemId;
+      div.innerHTML = `
+        <b>الاسم:</b> ${d.name}<br>
+        <b>الكود:</b> ${k}<br>
+        <b>الزيارات:</b> ${d.visits}<br>
+        <b>الحالة:</b> ${dot}<br>
+        <div class="actions">
+          <button class="play" onclick="setStatus('${k}',true)">تشغيل</button>
+          <button class="stop" onclick="setStatus('${k}',false)">إيقاف</button>
+          <button class="delete" onclick="deleteCode('${k}', '${itemId}')">حذف</button>
+        </div>
+      `;
+      box.appendChild(div);
+    });
+  });
+}
+
+// تشغيل/إيقاف الكود
+function setStatus(code,val){
+  db.ref("codes/"+code+"/active").set(val);
+}
+
+// حذف نهائي + إزالة العنصر من الصفحة فورًا
+function deleteCode(code, itemId){
+  db.ref("codes/"+code+"/active").set(false);
+  db.ref("codes/"+code+"/online").set(false);
+  db.ref("codes/"+code).remove();
+
+  // إزالة العنصر من الصفحة
+  const elem = document.getElementById(itemId);
+  if(elem) elem.remove();
+}
+
+loadCodes();
+</script>
+
+</body>
+</html>
